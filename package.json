@@ -1,6 +1,6 @@
 {
   "name": "faustrollianae",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Biblomancy on Jarry's Faustroll",
   "scripts": {
     "dev": "webpack serve --mode development",
