@@ -16,6 +16,7 @@ build: clean
 	cp manifest.json dist/
 	cp favicon.png dist/
 	cp -R img dist/
+	touch dist/.nojekyll
 
 buildtest: build
 	cd dist && python -m SimpleHTTPServer
@@ -23,7 +24,7 @@ buildtest: build
 publish:
 	rsync -av dist/ gh-pages/
 	cd gh-pages; \
-	  git add --ignore-errors *; \
+	  git add -A .; \
 	  git commit -am"update pages";\
 	  git push origin gh-pages
 
