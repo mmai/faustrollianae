@@ -1,121 +1,81 @@
-/** @jsx hJSX */
+import './scss/main.scss';
 
-//Design imports
-// require('exports?componentHandler!material-design-lite/material.js').upgradeDom();
-// require("../node_modules/material-design-lite/material.min.css");
-require("./scss/main.scss")
+import {randomQuoteId, randomQuote} from './patamancy';
 
-import {run, Rx} from '@cycle/core';
-import {makeDOMDriver, hJSX, h} from '@cycle/dom';
-import {makeClientDriver} from 'cycle-director';
+const PRECISION = 100000;
 
-import {randomQuoteId, randomQuote} from './patamancy'; 
-
-let routes = [
-  { url: "/loc/:quoteId", on: (quoteId) => viewQuote(modelQuote(quoteId)), name: 'Quote' },
-  { url: '/', on: () => viewHome(), name: 'Home' }
-];
-
-let viewHome = () => {
-  return  (
-    <div className="quotebox-start mdl-card mdl-shadow--2dp">
-      <h3 class="mdl-card__title">
-            Sortes faustrollianae
-      </h3>
-      <div className="gidouille-start mdl-card__actions">
-        <button className="mdl-button mdl-js-button mdl-button--fab">
-          <i className="icon material-icons">help</i>
-        </button>
-      </div>
-    </div>
-  )
-}
-
-let modelQuote = (quoteId) => randomQuote({position:quoteId});
-let viewQuote = (quote) => {
-  return (
-    <div>
-      <h3>
-        <div>Sortes faustrollianae</div>
-      </h3>
-
-      <div className="quotebox mdl-card mdl-shadow--2dp">
-      <div className="faustroll-container">
-        <button className="mdl-button mdl-button--fab mdl-js-button mdl-js-ripple-effect">
-          <i className="icon material-icons">refresh</i>
-        </button>
-      </div>
-      <div className="mdl-card__supporting-text" id="faustroll-position">{quote.position/1000}% </div>
-        <div className="mdl-card__supporting-text">
-            <p className="quotebox-quote">{quote.quote}</p>
-        </div>
-        <div className="mdl-card__supporting-text">
-          <div className="infos-text">
-            Alfred Jarry<br/>
-            <i>{quote.chapter.join('\n')}</i>
-          </div>
-        </div>
-      </div>
-
-
-    </div>
-      )
-};
-
-function render(output){
-  return (
-    <div id="maincontainer">
-    <div className="centered">
-      {output}
-    </div>
-    </div>
-    );
-}
-
-function intent(DOM) {
-  return {
-    reloadClick$: DOM.select('button').events('click'),
-    sliderSelect$: DOM.select('input').events('change')
-  };
-}
-
-function model({reloadClick$, sliderSelect$}){
-  return Rx.Observable.merge(
-    reloadClick$.map(  ev => randomQuoteId()),
-    sliderSelect$.map( ev => ev.target.value)     
-    // sliderSelect$.map( ev => randomQuote(ev.target.value))     
-  ).startWith(0);
-}
-
-function view(state$, output){
-  return state$.map((state) => {
-      if (state > 0) {
-        window.location.hash = `#/loc/${state}`;//XXX This is a side effect. Should be sent to Router ?
-      }
-      return render(output);
-    });
-}
-
-function main({DOM, Router}) {
-  let route$ = Rx.Observable.from(routes);
-  let state$ = model(intent(DOM));
-
-  let view$ = Router.map(
-    (output) => view(state$, output)
-  );
-
-  return {
-    DOM: view$,
-    Router: route$
+// Hash routes: `#/` is home, `#/loc/:quoteId` shows a quote.
+// The hash is the only state, so a quote URL can be shared.
+function parseRoute(hash) {
+  const path = hash.replace(/^#/, '') || '/';
+  if (path === '/') return {name: 'home'};
+  const match = path.match(/^\/loc\/(\d+)$/);
+  if (match) {
+    const quoteId = Number(match[1]);
+    if (quoteId >= 1 && quoteId <= PRECISION) return {name: 'quote', quoteId};
   }
+  return {name: 'notfound'};
 }
 
-let drivers = {
-  DOM: makeDOMDriver('#app'),
-  Router: makeClientDriver({
-    html5history: false,
-    notfound: () => { return "Page not found" }
-  })
-};
+// Build a DOM element: el('div', {className: 'x'}, child, 'text', ...)
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.flat());
+  return node;
+}
 
-run(main, drivers);
+function fabButton(icon, extraClass = '') {
+  return el('button', {className: `mdl-button mdl-js-button mdl-button--fab ${extraClass}`},
+    el('i', {className: 'icon material-icons', textContent: icon}));
+}
+
+function viewHome() {
+  return el('div', {className: 'quotebox-start mdl-card mdl-shadow--2dp'},
+    el('h3', {textContent: 'Sortes faustrollianae'}),
+    el('div', {className: 'gidouille-start mdl-card__actions'}, fabButton('help')));
+}
+
+function viewQuote(quote) {
+  return el('div', {},
+    el('h3', {}, el('div', {textContent: 'Sortes faustrollianae'})),
+    el('div', {className: 'quotebox mdl-card mdl-shadow--2dp'},
+      el('div', {className: 'faustroll-container'}, fabButton('refresh', 'mdl-js-ripple-effect')),
+      el('div', {className: 'mdl-card__supporting-text', id: 'faustroll-position',
+                 textContent: `${quote.position / 1000}% `}),
+      el('div', {className: 'mdl-card__supporting-text'},
+        el('p', {className: 'quotebox-quote', textContent: quote.quote})),
+      el('div', {className: 'mdl-card__supporting-text'},
+        el('div', {className: 'infos-text'},
+          'Alfred Jarry', el('br'),
+          el('i', {textContent: quote.chapter.join('\n')})))));
+}
+
+function viewNotFound() {
+  return el('div', {className: 'quotebox-start mdl-card mdl-shadow--2dp'},
+    el('h3', {textContent: 'Page introuvable'}),
+    el('div', {className: 'gidouille-start mdl-card__actions'}, fabButton('help')));
+}
+
+function render() {
+  const route = parseRoute(window.location.hash);
+  let output;
+  if (route.name === 'home') output = viewHome();
+  else if (route.name === 'quote') output = viewQuote(randomQuote({position: route.quoteId}));
+  else output = viewNotFound();
+
+  const app = document.getElementById('app');
+  app.replaceChildren(el('div', {id: 'maincontainer'}, el('div', {className: 'centered'}, output)));
+
+  // Let Material Design Lite enhance the new buttons (ripple effect).
+  if (window.componentHandler) window.componentHandler.upgradeDom();
+}
+
+// Any button draws a new quote.
+document.getElementById('app').addEventListener('click', (event) => {
+  if (event.target.closest('button')) {
+    window.location.hash = `#/loc/${randomQuoteId()}`;
+  }
+});
+
+window.addEventListener('hashchange', render);
+render();

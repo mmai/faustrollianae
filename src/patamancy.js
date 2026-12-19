@@ -53,7 +53,7 @@ function getQuote(size, text, position){
   // console.log(chunk);
 
   //Try to get complete sentences of the chunk of text 
-  let sentences = tokenizer.sentences(chunk, true);
+  let sentences = tokenizer.sentences(chunk, {newline_boundaries: true});
   let removedFromStart = 0;
   let smallChunkLength = chunk.length - sentences[0].length;
   if (sentences.length > 1 && (smallChunkLength > minSize/2)) {

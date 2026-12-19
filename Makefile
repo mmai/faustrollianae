@@ -1,11 +1,11 @@
 dev:
-	webpack-dev-server -d --progress --colors
+	npx webpack serve --mode development
 
 clean:
 	rm -rf dist/*
 
 build: clean
-	webpack -p
+	npx webpack --mode production
 	mkdir dist/node_modules
 	cp -R node_modules/sw-toolbox dist/node_modules
 	mkdir -p dist/node_modules/material-design-lite/dist
@@ -19,7 +19,7 @@ build: clean
 	touch dist/.nojekyll
 
 buildtest: build
-	cd dist && python -m SimpleHTTPServer
+	cd dist && python3 -m http.server
 
 publish:
 	rsync -av dist/ gh-pages/
